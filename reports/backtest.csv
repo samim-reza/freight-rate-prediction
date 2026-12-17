@@ -1,0 +1,21 @@
+split,model,MAPE %,bias %,MAE $,RMSE $,MAE $ (all loads)
+test Jul-Aug,Median rate per mile (baseline),3.6906,-0.6209,82.786,115.1374,134.3816
+test Jul-Aug,"Trees, with quote_signal",4.7289,-1.4541,94.2491,137.7177,145.3891
+test Jul-Aug,"Trees, without quote_signal",1.6954,0.6429,39.392,56.4403,91.521
+test Jul-Aug,Structured model only,1.5561,-0.0377,36.8573,53.7545,89.075
+test Jul-Aug,Final: structured + trees,1.3767,-0.0493,32.4193,46.9646,84.6742
+test Aug-Sep,Median rate per mile (baseline),3.5564,0.4974,78.5101,108.6299,128.7327
+test Aug-Sep,"Trees, with quote_signal",3.5838,-1.0294,68.0275,101.0541,118.1831
+test Aug-Sep,"Trees, without quote_signal",1.6509,-0.7274,37.6741,54.4918,88.4252
+test Aug-Sep,Structured model only,1.5507,-0.0112,36.3401,53.4084,87.1458
+test Aug-Sep,Final: structured + trees,1.3636,-0.0331,31.6975,46.109,82.5232
+test Sep-Oct,Median rate per mile (baseline),3.5753,-0.6687,79.1848,108.4594,134.8501
+test Sep-Oct,"Trees, with quote_signal",1.9287,-1.3185,46.4015,66.7928,102.3758
+test Sep-Oct,"Trees, without quote_signal",1.8742,-1.2497,44.2512,63.6545,100.2762
+test Sep-Oct,Structured model only,1.5831,-0.129,37.2111,54.7683,93.3554
+test Sep-Oct,Final: structured + trees,1.3996,-0.1371,32.7559,47.6633,88.9438
+random 20%,Median rate per mile (baseline),4.18,0.1785,94.7355,132.0731,145.7744
+random 20%,"Trees, with quote_signal",1.0348,0.0137,24.4583,37.3444,76.4088
+random 20%,"Trees, without quote_signal",1.4294,0.0121,33.3179,47.7938,85.1522
+random 20%,Structured model only,1.5726,0.0197,37.0022,53.5233,88.7555
+random 20%,Final: structured + trees,1.384,0.018,32.3733,46.4826,84.2017

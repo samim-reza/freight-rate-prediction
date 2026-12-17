@@ -1,0 +1,60 @@
+\documentclass[10.5pt,a4paper]{article}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{helvet}\renewcommand{\familydefault}{\sfdefault}
+\usepackage[margin=2cm]{geometry}\usepackage{graphicx,booktabs,xcolor,enumitem,titlesec,parskip,hyperref}
+\definecolor{teal}{HTML}{064A56}\titleformat{\section}{\large\bfseries\color{teal}}{}{0pt}{}\titlespacing*{\section}{0pt}{10pt}{3pt}
+\setlist{nosep,leftmargin=14pt}\hypersetup{hidelinks}\pagestyle{plain}
+\begin{document}
+{\LARGE\bfseries\color{teal} Freight rate prediction}\\[2pt]
+{\large Samim Reza\hfill Machine Learning Engineer assessment, Spotter}
+
+\vspace{4pt}
+\textbf{Summary.} The final model predicts the posted rate with a \textbf{1.4\% average error, about \$32 per load}, when it is trained on the past and tested on the following two months. Bias is below 0.2\%. The main risk in this data is \texttt{quote\_signal}: it makes a model look excellent on a random split and then fail on future months, so I left it out.
+
+\section{How I split and validated the data}
+The labelled loads run from 1 January to 31 October 2025, and the 12,000 loads to predict run from 1 November to 31 December. The task is therefore a forecast, so I validated it as one: \textbf{train on everything before a cutoff, test on the next two months}, with cutoffs on 1 July, 1 August and 1 September. Each test matches the real gap between training and prediction.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}\toprule
+Average error (MAPE, \%) & Random 20\% & Jul--Aug & Aug--Sep & Sep--Oct\\\midrule
+Median rate per mile (baseline) & 4.18 & 3.69 & 3.56 & 3.58\\
+Trees, with \texttt{quote\_signal} & \textbf{1.03} & 4.73 & 3.58 & 1.93\\
+Trees, without \texttt{quote\_signal} & 1.43 & 1.70 & 1.65 & 1.87\\
+Structured model only & 1.57 & 1.56 & 1.55 & 1.58\\
+\textbf{Final: structured + trees} & 1.38 & \textbf{1.38} & \textbf{1.36} & \textbf{1.40}\\\bottomrule
+\end{tabular}\end{center}
+
+A random split would have picked the wrong model: the one with \texttt{quote\_signal} wins there with 1.03\% and then reaches 4.73\% on July--August.
+
+\textbf{Unseen cities.} Eight cities, including Chicago and Charlotte, appear only in the final file and touch 12\% of its loads. Holding out groups of eight cities \emph{and} the future months gives a 1.55\% error, so the model holds up there too.
+
+\section{Data-quality issues and what I did}
+\begin{itemize}
+\item \textbf{\texttt{quote\_signal} cannot be trusted.} Its link with the rate per mile flips direction between months and disappears in August (chart below). I could check November and December without labels, by comparing it with the rate the model expects from distance, equipment, weight and place. The correlation there is practically zero, so I dropped it.
+\item \textbf{677 impossible rates (1.4\%)} are two to six times too high or too low. They sit far from all other loads, so I excluded them from training. Errors above are for the remaining loads. Counting every load, the final model's average error is \$83 to \$89.
+\item \textbf{Negative weights} (292 training loads, 145 final loads) have the same size distribution as normal weights, so I treated them as sign errors and used the absolute value.
+\item \textbf{Missing values.} Missing weights use the median. The market index varies almost entirely by day, so I use the daily average, which also fills its gaps.
+\end{itemize}
+\begin{center}\includegraphics[width=.8\linewidth]{figures/quote_signal.png}\end{center}
+
+\section{What drives the rate}
+Distance and equipment matter most, followed by location and weight. Over time, the rate follows the market index and slow growth. It also \textbf{climbs in the last weeks of each quarter}: by about 3\% for dry vans, 6\% for reefers and 9\% for flatbeds. December closes a quarter, so this effect matters for the final predictions.
+\begin{center}\includegraphics[width=.8\linewidth]{figures/seasonality.png}\end{center}
+
+\section{Model and why I chose it}
+I predict the logarithm of the rate per mile in two stages.
+\begin{enumerate}
+\item \textbf{A ridge regression} holds everything that changes over time: growth, a yearly cycle, the market index and the quarter-end climb for each equipment type. It can extend a trend into new months. Tree models cannot, because they only repeat levels seen in training. Location enters as a smooth function of coordinates, which is what makes new cities work.
+\item \textbf{A small LightGBM model} corrects what is left. It sees only place, distance, weight and equipment, so it cannot distort the forecast.
+\end{enumerate}
+
+\section{December prediction}
+Lexington to Fort Wayne, 360 miles, dry van, 32,000 lb. The weekly wave comes from the market index and the rise through the month from the quarter end. The December inputs have no market index, so I used that day's average from \texttt{validation.csv}.
+\begin{center}\includegraphics[width=.92\linewidth]{../scorer_results/candidate_december.png}\end{center}
+
+\section{Limits}
+\begin{itemize}
+\item There is less than one year of history, so the yearly cycle is partly an assumption. The three reasonable trend shapes I compared differ by about 1.3\% in November and 2.4\% in December.
+\item I chose the shape of the trend using the same three test windows, so the 1.4\% may be slightly optimistic. With less than six months of history, the trend was not reliable.
+\item Holiday effects around Thanksgiving and Christmas cannot be learned from January to October, so they are not modelled.
+\end{itemize}
+\end{document}

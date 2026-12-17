@@ -1,0 +1,4 @@
+# Assessment data is provided by Spotter and is not republished here.
+data/*.csv
+__pycache__/
+.venv/
